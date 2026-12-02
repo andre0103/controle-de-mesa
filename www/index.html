@@ -5,10 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1a14">
 <title>Controle de Mesa</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f6b5f">
 <style>
-:root{--bg:#0f1a14;--card:#18291f;--line:#2a4034;--text:#eef5f0;--mut:#8fa89a;--acc:#3ddc84;--acc-t:#06210f;--red:#ff6b5e;
+:root{--bg:#0f1a14;--card:#18291f;--line:#2a4034;--text:#eef5f0;--mut:#8fa89a;--acc:#3ddc84;--acc-t:#06210f;--red:#ff6b5e;--yel:#e8b84a;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
@@ -24,10 +22,12 @@ label{display:block;color:var(--mut);font-size:14px;margin-bottom:6px}
 input{width:100%;background:transparent;border:0;color:var(--text);font-size:26px;font-weight:700;padding:12px 8px;outline:none}
 .saved{font-size:13px;color:var(--acc);height:18px;margin:6px 0 14px}
 .clock{font-size:56px;font-weight:700;text-align:center;margin:14px 0 2px;font-variant-numeric:tabular-nums}
+#sn.paused .clock{color:var(--yel)}
 .sub{text-align:center;color:var(--mut);margin-bottom:16px;min-height:22px}
 .row{display:flex;gap:10px}
 .btn{flex:1;padding:18px;border:0;border-radius:14px;font-size:18px;font-weight:700}
-.go{background:var(--acc);color:var(--acc-t)}.stop{background:var(--red);color:#2b0904}.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.row3 .btn{padding:18px 4px;font-size:16px}
+.go{background:var(--acc);color:var(--acc-t)}.stop{background:var(--red);color:#2b0904}.pause{background:var(--yel);color:#2b2105}.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
 .btn:disabled{opacity:.35}
 .result{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px;text-align:center}
 .result .k{color:var(--mut);font-size:14px}.result .v{font-size:40px;font-weight:800;color:var(--acc);margin-top:4px}
@@ -35,9 +35,11 @@ input{width:100%;background:transparent;border:0;color:var(--text);font-size:26p
 .qty{display:flex;gap:10px;align-items:center}
 .qty .pm{width:64px;height:64px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:32px;font-weight:700}
 .qty input{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:34px}
+.chips{display:flex;gap:10px;margin-top:10px}
+.chips .btn{padding:14px 4px;font-size:20px}
 .banner{background:#1f3a2a;border:1px solid var(--acc);color:var(--acc);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:14px;display:none}
+.warn{background:#3a2f12;border:1px solid var(--yel);color:var(--yel);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:14px;display:none}
 pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:55vh;overflow:auto;margin:0 0 12px}
-.warn{background:#3a2f12;border:1px solid #e8b84a;color:#e8b84a;border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:14px;display:none}
 #lock{display:none}.locked #lock{display:block}
 .locked .tabs,.locked .panel,.locked #licwarn{display:none!important}
 .credit{text-align:center;color:var(--mut);font-size:13px;margin:28px 0 8px}
@@ -59,8 +61,9 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
   <div class="saved" id="rateSaved"></div>
   <div class="clock" id="clock">00:00:00</div>
   <div class="sub" id="times"></div>
-  <div class="row">
+  <div class="row row3">
     <button class="btn go" id="start">INICIAR</button>
+    <button class="btn pause" id="pause" disabled>PAUSAR</button>
     <button class="btn stop" id="stop" disabled>PARAR</button>
   </div>
   <div class="result">
@@ -82,6 +85,12 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
     <input id="qty" inputmode="numeric" placeholder="0">
     <button class="pm" id="plus">+</button>
   </div>
+  <label style="margin-top:14px">Somar de uma vez</label>
+  <div class="chips" style="margin-top:0">
+    <button class="btn ghost" data-add="5">+5</button>
+    <button class="btn ghost" data-add="10">+10</button>
+    <button class="btn ghost" data-add="20">+20</button>
+  </div>
   <div class="result">
     <div class="k">Total a pagar</div>
     <div class="v" id="siTotal">R$ 0,00</div>
@@ -99,12 +108,13 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
 </section>
 
 <section id="lock">
-  <h1>Licença expirada</h1>
+  <h1 id="lockTitle"></h1>
   <div class="result" style="margin-top:0;text-align:left">
     <p id="lockMsg" style="margin:0 0 14px;color:var(--mut)"></p>
-    <label for="chv">Chave de renovação</label>
-    <div class="field"><input id="chv" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" style="font-size:22px"></div>
-    <div class="row" style="margin-top:12px"><button class="btn go" id="lockBtn">Liberar acesso</button></div>
+    <div id="lockCodW"><label for="cod">Código do cliente</label><div class="field"><input id="cod" placeholder="EX: BAR-JOAO" autocapitalize="characters" autocomplete="off" style="font-size:22px"></div><div style="height:12px"></div></div>
+    <div id="lockKeyW"><label for="chv" id="chvLabel"></label><div class="field"><input id="chv" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" style="font-size:22px"></div></div>
+    <div id="lockErr" style="color:var(--red);min-height:22px;margin:10px 0;font-size:14px"></div>
+    <div class="row"><button class="btn go" id="lockBtn"></button></div>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="lockExp">Exportar histórico .txt</button></div>
   </div>
 </section>
@@ -120,42 +130,12 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
   var SH=native&&CAP.Plugins&&CAP.Plugins.Share;
   var HEAD='Controle de Mesa - criado por @luigi\n------------------------------\n';
 
-  var S={rate:'15,00',chip:'1,00',qty:0,startedAt:0,stoppedAt:0,tab:'sn',log:'',lic:null};
-
-  /* ---------- licença de 6 meses ---------- */
-  var SEG='LV-b81d4e-2026-mesa';
-  function h53(s,seed){var h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(var i=0,c;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
-  function chave(n){var s=(h53(SEG+'|'+n,1).toString(36)+h53(SEG+'|'+n,2).toString(36)).toUpperCase().replace(/[^A-Z0-9]/g,'');return s.slice(0,4)+'-'+s.slice(4,8)+'-'+s.slice(8,12)}
+  /* ===== CONFIGURAÇÃO DA LICENÇA ===== */
+  var LICENCA=true;                                  /* true = exige licença */
+  var LIC_URL='https://script.google.com/macros/s/AKfycbwC4WNzKR5klUGA21EX4yRY2Ffs23OntnUn8YrtUEfvZU8xraDJKcuT1medgOP3lN9g/exec';         /* URL do Apps Script (veja o passo a passo) */
   var MESES=6;
-  function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-  function pd(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])}
-  function brd(s){var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
-  function addMeses(d,m){var dia=d.getDate(),r=new Date(d.getFullYear(),d.getMonth()+m,1),u=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(dia,u));return r}
-  function fimLic(){return iso(addMeses(pd(S.lic.ini),MESES*(S.lic.ren+1)))}
-  function checkLic(){
-    var t=iso(new Date()),mudou=false;
-    if(!S.lic||!S.lic.ini){S.lic={ini:t,ren:0,ult:t};mudou=true}
-    var ef=(S.lic.ult&&S.lic.ult>t)?S.lic.ult:t;
-    if(S.lic.ult!==ef){S.lic.ult=ef;mudou=true}
-    if(mudou)persist();
-    var fim=fimLic(),blocked=ef>fim,d=Math.round((pd(fim)-pd(t))/864e5);
-    document.body.classList.toggle('locked',blocked);
-    $('licinfo').textContent=blocked?'':'Licença válida até '+brd(fim);
-    var w=$('licwarn');
-    if(!blocked&&d<=30){w.style.display='block';w.textContent='Sua licença termina em '+Math.max(d,0)+' dia(s). Solicite a chave de renovação a Luigi.'}else w.style.display='none';
-    if(blocked)$('lockMsg').textContent='O período de 6 meses de uso terminou em '+brd(fim)+'. Para continuar, digite a chave de renovação fornecida por Luigi. Seus dados continuam guardados.';
-    return blocked;
-  }
-  $('lockBtn').onclick=function(){
-    var v=($('chv').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-    var ok=chave(S.lic.ren+1).replace(/-/g,'');
-    if(v&&v===ok){S.lic.ren++;$('chv').value='';addLog('LICENÇA renovada (renovação nº '+S.lic.ren+') | válida até '+brd(fimLic()));checkLic()}
-    else alert('Chave inválida. Confira e tente novamente.');
-  };
-  $('lockExp').onclick=function(){$('exp').onclick()};
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)checkLic()});
-  setInterval(checkLic,60000);
 
+  var S={rate:'15,00',chip:'1,00',qty:0,startedAt:0,stoppedAt:0,pausedAt:0,pausedTotal:0,tab:'sn',log:'',lic:null};
 
   function num(s){var n=parseFloat(String(s).replace(',','.'));return isNaN(n)||n<0?0:n}
   function brl(n){return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
@@ -165,7 +145,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
   function dur(ms){var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+' h ':'')+m+' min'}
   function money(ms){return Math.round(ms/3600000*num(S.rate)*100)/100}
 
-  /* ---------- salvar (localStorage + arquivos no aparelho) ---------- */
+  /* ---------- salvar (armazenamento do app + arquivos no aparelho) ---------- */
   function persist(){
     var j=JSON.stringify(S);
     try{localStorage.setItem('estado',j)}catch(e){}
@@ -178,6 +158,91 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
   var timers={};
   function later(k,fn){clearTimeout(timers[k]);timers[k]=setTimeout(fn,1500)}
 
+  /* ---------- licença (validada no servidor) ---------- */
+  function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function pd(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])}
+  function brd(s){var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+  function addMeses(d,m){var dia=d.getDate(),r=new Date(d.getFullYear(),d.getMonth()+m,1),u=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(dia,u));return r}
+  function lic(){return S.lic||(S.lic={cod:'',ini:'',ren:0,ult:'',ativo:true})}
+  function fimLic(){var l=lic();return iso(addMeses(pd(l.ini),MESES*(l.ren+1)))}
+  var lockModo='';
+
+  function net(params){
+    if(!LIC_URL||LIC_URL.indexOf('http')!==0)return Promise.reject(new Error('conf'));
+    var q=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k])}).join('&');
+    var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},12000);
+    return fetch(LIC_URL+(LIC_URL.indexOf('?')<0?'?':'&')+q,{signal:ctl.signal,redirect:'follow'})
+      .then(function(r){clearTimeout(tm);return r.json()},function(e){clearTimeout(tm);throw e});
+  }
+  function aplicaServidor(r){
+    var l=lic();
+    if(r.cod)l.cod=r.cod;
+    l.ini=r.ini;l.ren=Number(r.ren)||0;l.ativo=r.ativo!==false;
+    if(r.hoje&&(!l.ult||r.hoje>l.ult))l.ult=r.hoje;
+    persist();
+  }
+  var ultSync=0;
+  function syncLic(){
+    var l=lic();
+    if(!LICENCA||!l.cod)return Promise.resolve();
+    if(Date.now()-ultSync<600000)return Promise.resolve();
+    ultSync=Date.now();
+    return net({acao:'sync',cod:l.cod}).then(function(r){
+      if(r.ok)aplicaServidor(r);
+      else if(r.nao_encontrado){l.cod='';l.ini='';persist()}
+      checkLic();
+    }).catch(function(){});
+  }
+  function mostraLock(modo,fim){
+    lockModo=modo;
+    var t,m,lb,bt;
+    if(modo==='ativar'){t='Ativar o aplicativo';m='Digite o código do cliente e a chave de ativação fornecidos por Luigi. É preciso estar conectado à internet.';lb='Chave de ativação';bt='Ativar'}
+    else if(modo==='renovar'){t='Licença expirada';m='O período de '+MESES+' meses terminou em '+brd(fim)+'. Digite a chave de renovação fornecida por Luigi (é preciso internet). Seus dados continuam guardados.';lb='Chave de renovação';bt='Renovar'}
+    else{t='Acesso suspenso';m='Este código de cliente foi desativado. Fale com Luigi.';lb='';bt='Verificar novamente'}
+    $('lockTitle').textContent=t;$('lockMsg').textContent=m;$('chvLabel').textContent=lb;$('lockBtn').textContent=bt;
+    $('lockCodW').style.display=modo==='ativar'?'block':'none';
+    $('lockKeyW').style.display=modo==='suspenso'?'none':'block';
+  }
+  function checkLic(){
+    var b=document.body;
+    if(!LICENCA){b.classList.remove('locked');$('licinfo').textContent='Versão de demonstração (sem bloqueio)';$('licwarn').style.display='none';return false}
+    var l=lic(),t=iso(new Date()),ef=t,blocked=false,fim='';
+    if(l.cod&&l.ini){ef=(l.ult&&l.ult>t)?l.ult:t;if(l.ult!==ef){l.ult=ef;persist()}}
+    if(!l.cod||!l.ini){blocked=true;mostraLock('ativar')}
+    else{
+      fim=fimLic();
+      if(l.ativo===false){blocked=true;mostraLock('suspenso')}
+      else if(ef>fim){blocked=true;mostraLock('renovar',fim)}
+    }
+    b.classList.toggle('locked',blocked);
+    $('licinfo').textContent=blocked?'':'Licença válida até '+brd(fim)+' · cliente '+l.cod;
+    var w=$('licwarn');
+    var d=blocked?999:Math.round((pd(fim)-pd(t))/864e5);
+    if(!blocked&&d<=30){w.style.display='block';w.textContent='Sua licença termina em '+Math.max(d,0)+' dia(s). Solicite a chave de renovação a Luigi.'}else w.style.display='none';
+    return blocked;
+  }
+  $('lockBtn').onclick=function(){
+    var l=lic(),err=$('lockErr'),btn=$('lockBtn');
+    if(lockModo==='suspenso'){err.textContent='Verificando...';ultSync=0;syncLic().then(function(){err.textContent=''});return}
+    var chave=$('chv').value.trim(),cod=lockModo==='ativar'?$('cod').value.trim():l.cod;
+    if(!cod||!chave){err.textContent='Preencha todos os campos.';return}
+    err.textContent='Verificando...';btn.disabled=true;
+    net({acao:lockModo==='ativar'?'ativar':'renovar',cod:cod,chave:chave}).then(function(r){
+      btn.disabled=false;
+      if(!r.ok){err.textContent=r.msg||'Não foi possível validar.';return}
+      var ativando=lockModo==='ativar';
+      aplicaServidor(r);
+      addLog('LICENÇA '+(ativando?'ativada':'renovada')+' | cliente '+lic().cod+' | válida até '+brd(fimLic()));
+      $('chv').value='';err.textContent='';checkLic();
+    },function(e){
+      btn.disabled=false;
+      err.textContent=(e&&e.message==='conf')?'Servidor de licença não configurado no app.':'Sem conexão com o servidor. Conecte à internet e tente de novo.';
+    });
+  };
+  $('lockExp').onclick=function(){$('exp').onclick()};
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){checkLic();syncLic()}});
+  setInterval(function(){checkLic();syncLic()},60000);
+
   /* ---------- abas ---------- */
   var tabs=document.querySelectorAll('.tab');
   function showTab(t){
@@ -188,31 +253,53 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
 
   /* ---------- snooker ---------- */
   function running(){return S.startedAt&&!S.stoppedAt}
-  function elapsed(){return S.startedAt?(S.stoppedAt||Date.now())-S.startedAt:0}
+  function paused(){return running()&&S.pausedAt}
+  function elapsed(){
+    if(!S.startedAt)return 0;
+    var fim=S.stoppedAt||S.pausedAt||Date.now();
+    return Math.max(0,fim-S.startedAt-(S.pausedTotal||0));
+  }
   function renderSn(){
     var ms=elapsed(),s=Math.floor(ms/1000);
-    var h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;
+    var h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60,p=paused();
     $('clock').textContent=[h,m,sec].map(function(x){return String(x).padStart(2,'0')}).join(':');
+    $('sn').classList.toggle('paused',!!p);
     $('start').disabled=!!running();
     $('stop').disabled=!running();
-    $('times').textContent=S.startedAt?('Início: '+hhmm(S.startedAt)+(S.stoppedAt?' · Fim: '+hhmm(S.stoppedAt):'')):'';
+    $('pause').disabled=!running();
+    $('pause').textContent=p?'CONTINUAR':'PAUSAR';
+    $('times').textContent=S.startedAt?('Início: '+hhmm(S.startedAt)+(S.stoppedAt?' · Fim: '+hhmm(S.stoppedAt):'')+(p?' · ⏸ Em pausa desde '+hhmm(S.pausedAt):'')):'';
     $('tplayed').textContent='Tempo jogado: '+dur(ms);
     $('snTotal').textContent=brl(money(ms));
   }
   $('start').onclick=function(){
-    S.startedAt=Date.now();S.stoppedAt=0;
+    S.startedAt=Date.now();S.stoppedAt=0;S.pausedAt=0;S.pausedTotal=0;
     addLog('SNOOKER INICIOU | valor da hora '+brl(num(S.rate)));renderSn();
   };
+  $('pause').onclick=function(){
+    if(!running())return;
+    if(S.pausedAt){
+      var pm=Date.now()-S.pausedAt;S.pausedTotal=(S.pausedTotal||0)+pm;S.pausedAt=0;
+      addLog('SNOOKER RETOMADO | pausa de '+dur(pm));
+    }else{
+      S.pausedAt=Date.now();
+      addLog('SNOOKER PAUSADO | tempo jogado até agora '+dur(elapsed()));
+    }
+    renderSn();
+  };
   $('stop').onclick=function(){
-    S.stoppedAt=Date.now();var ms=elapsed();
-    addLog('SNOOKER PAROU | início '+hhmm(S.startedAt)+' | fim '+hhmm(S.stoppedAt)+' | tempo '+dur(ms)+' | A PAGAR '+brl(money(ms)));renderSn();
+    var agora=Date.now();
+    if(S.pausedAt){S.pausedTotal=(S.pausedTotal||0)+(agora-S.pausedAt);S.pausedAt=0}
+    S.stoppedAt=agora;var ms=elapsed();
+    addLog('SNOOKER PAROU | início '+hhmm(S.startedAt)+' | fim '+hhmm(S.stoppedAt)+' | tempo jogado '+dur(ms)+(S.pausedTotal?' | em pausa '+dur(S.pausedTotal):'')+' | A PAGAR '+brl(money(ms)));
+    renderSn();
   };
   $('snReset').onclick=function(){
     if(running()){
       if(!confirm('A partida está em andamento. Cancelar sem cobrar?'))return;
       addLog('SNOOKER CANCELADO (sem cobrança)');
     }
-    S.startedAt=0;S.stoppedAt=0;persist();renderSn();
+    S.startedAt=0;S.stoppedAt=0;S.pausedAt=0;S.pausedTotal=0;persist();renderSn();
   };
   $('rate').oninput=function(){
     S.rate=this.value;persist();flash('rateSaved');renderSn();
@@ -228,6 +315,9 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
   $('qty').oninput=function(){this.value=this.value.replace(/\D/g,'');setQty(parseInt(this.value,10)||0)};
   $('plus').onclick=function(){setQty(S.qty+1)};
   $('minus').onclick=function(){setQty(S.qty-1)};
+  document.querySelectorAll('[data-add]').forEach(function(b){
+    b.onclick=function(){setQty(S.qty+parseInt(b.dataset.add,10))};
+  });
   $('siReset').onclick=function(){
     if(S.qty>0)addLog('SINUCA FECHOU | fichas '+S.qty+' | valor da ficha '+brl(num(S.chip))+' | TOTAL '+brl(S.qty*num(S.chip)));
     clearTimeout(timers.qty);S.qty=0;$('qty').value=0;persist();renderSi();
@@ -268,15 +358,15 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
   function resumed(){
     if(running()){
       var b=$('banner');
-      b.textContent='Partida retomada automaticamente: em andamento desde '+hhmm(S.startedAt)+'.';
+      b.textContent=paused()?'Partida em PAUSA desde '+hhmm(S.pausedAt)+'. Toque em CONTINUAR para voltar a contar.':'Partida retomada automaticamente: em andamento desde '+hhmm(S.startedAt)+'.';
       b.style.display='block';
-      addLog('APP ABERTO | partida do snooker continua em andamento desde '+hhmm(S.startedAt));
+      addLog('APP ABERTO | partida do snooker '+(paused()?'em pausa':'continua em andamento')+' (início '+hhmm(S.startedAt)+')');
     }
   }
   var had=null;
   try{had=localStorage.getItem('estado')}catch(e){}
   if(had){try{apply(JSON.parse(had))}catch(e){}}
-  function start(){show();resumed()}
+  function start(){show();resumed();syncLic()}
   if(had){start()}
   else if(FS){
     FS.readFile({path:'mesa-estado.json',directory:'DATA',encoding:'utf8'}).then(
